@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>\n  <script>document.documentElement.classList.add("branding-pending");</script>
+<head>  <script>document.documentElement.classList.add("branding-pending");</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#059669" />
@@ -4255,10 +4255,10 @@ function loadRemedialList() {
     }
 
     function updateSoalHelperHint(tipe) {
-      const hints = { PG:'Isi opsi A-D, lalu pilih satu jawaban benar melalui radio.', PG_KOMPLEKS:'Centang semua opsi yang benar.', BENAR_SALAH:'Tentukan Benar atau Salah untuk setiap pernyataan.', MENJODOHKAN:'Isi pasangan yang benar, kunci, lalu acak Kolom B.', ISIAN_SINGKAT:'Isi Bank Kata dan kunci urutan kata seperti format sebelumnya.', URAIAN:'Centang poin gagasan yang menjadi kunci penilaian.' };
+      const hints = { PG:'Isi opsi A-D, lalu pilih satu jawaban benar melalui radio.', PG_KOMPLEKS:'Centang semua opsi yang benar.', BENAR_SALAH:'Tentukan Benar atau Salah untuk setiap pernyataan.', MENJODOHKAN:'Isi pasangan yang benar, kunci, lalu acak Kolom B.', ISIAN_SINGKAT:'Isi Bank Kata A-D, centang kata yang menjadi jawaban, lalu atur urutannya dengan tombol naik/turun.', URAIAN:'Centang poin gagasan yang menjadi kunci penilaian.' };
       setText('soal-type-hint', hints[tipe] || '');
       const isMatching = tipe === 'MENJODOHKAN';
-      const visual = ['PG','PG_KOMPLEKS','BENAR_SALAH','URAIAN'].indexOf(tipe) !== -1;
+      const visual = ['PG','PG_KOMPLEKS','BENAR_SALAH','ISIAN_SINGKAT','URAIAN'].indexOf(tipe) !== -1;
       const standard=document.getElementById('soal-opsi-standar'), matching=document.getElementById('soal-matching-builder'), key=document.getElementById('soal-kunci'), builder=document.getElementById('soal-answer-builder');
       if(standard) standard.classList.toggle('hidden',isMatching);
       if(matching) matching.classList.toggle('hidden',!isMatching);
@@ -4277,6 +4277,28 @@ function loadRemedialList() {
       else if(type.value==='PG_KOMPLEKS'){const a=raw.split(',').map(function(x){return x.trim().toUpperCase();});host.innerHTML='<b class="text-xs text-emerald-900">Centang semua jawaban benar</b>'+vals.map(function(o){return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" value="'+o.k+'" '+(a.indexOf(o.k)>=0?'checked':'')+' onchange="syncVisualMultiKey()"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join('');}
       else if(type.value==='BENAR_SALAH'){const a=raw.split(',');host.innerHTML='<b class="text-xs text-emerald-900">Kunci setiap pernyataan</b>'+vals.map(function(o,i){return '<div class="bg-white border rounded-lg p-2 text-xs"><div><b>Pernyataan '+(i+1)+':</b> '+escapeHtml(o.t)+'</div><div class="flex gap-4 mt-2"><label><input type="radio" name="visual-bs-'+i+'" value="B" '+(a[i]==='B'?'checked':'')+' onchange="syncVisualBsKey()"> Benar</label><label><input type="radio" name="visual-bs-'+i+'" value="S" '+(a[i]==='S'?'checked':'')+' onchange="syncVisualBsKey()"> Salah</label></div></div>';}).join('');}
       else if(type.value==='URAIAN'){const a=raw.split('|');host.innerHTML='<b class="text-xs text-emerald-900">Centang poin gagasan yang mendapat skor</b><p class="text-[11px] text-slate-600">Urutan poin mengikuti opsi A-D.</p>'+vals.map(function(o){const n=String(o.k.charCodeAt(0)-65);return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" value="'+n+'" '+(a.indexOf(n)>=0?'checked':'')+' onchange="syncVisualUraianKey()"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join('');}
+      else if(type.value==='ISIAN_SINGKAT'){const selected=raw?raw.split('|').map(function(x){return x.trim();}).filter(Boolean):[];host.innerHTML='<b class="text-xs text-emerald-900">Pilih kata jawaban dan susun urutannya</b><p class="text-[11px] text-slate-600">Centang kata yang diperlukan. Gunakan tombol ↑ dan ↓ untuk menyusun urutan jawaban yang benar.</p><div class="space-y-1">'+vals.map(function(o){const checked=selected.indexOf(o.t)>=0;return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" data-isian-word value="'+escapeHtml(o.t).replace(/"/g,'&quot;')+'" '+(checked?'checked':'')+' onchange="syncVisualIsianKey()"><b>'+o.k+'.</b><span>'+escapeHtml(o.t)+'</span></label>';}).join('')+'</div><div class="mt-2 rounded-lg border border-emerald-200 bg-white p-2"><b class="text-[11px] text-slate-700">Urutan kunci jawaban</b><div id="isian-key-order" class="mt-1 space-y-1"></div></div>';renderVisualIsianOrder();}
+    }
+    function renderVisualIsianOrder(){
+      const host=document.getElementById('isian-key-order');
+      const key=document.getElementById('soal-kunci');
+      if(!host||!key)return;
+      const selected=Array.from(document.querySelectorAll('#soal-answer-builder input[data-isian-word]:checked')).map(function(el){return el.value;});
+      const current=String(key.value||'').split('|').map(function(x){return x.trim();}).filter(Boolean);
+      const ordered=current.filter(function(x){return selected.indexOf(x)>=0;});
+      selected.forEach(function(x){if(ordered.indexOf(x)<0)ordered.push(x);});
+      key.value=ordered.join('|');
+      host.innerHTML=ordered.length?ordered.map(function(word,index){return '<div class="flex items-center gap-2 rounded-lg bg-emerald-50 px-2 py-1.5 text-xs"><span class="flex-1"><b>'+(index+1)+'.</b> '+escapeHtml(word)+'</span><button type="button" onclick="moveVisualIsianWord('+index+',-1)" '+(index===0?'disabled':'')+' class="px-2 py-1 rounded bg-white border disabled:opacity-30">↑</button><button type="button" onclick="moveVisualIsianWord('+index+',1)" '+(index===ordered.length-1?'disabled':'')+' class="px-2 py-1 rounded bg-white border disabled:opacity-30">↓</button></div>';}).join(''):'<p class="text-[11px] text-slate-400">Belum ada kata yang dipilih.</p>';
+    }
+    function syncVisualIsianKey(){renderVisualIsianOrder();}
+    function moveVisualIsianWord(index,direction){
+      const key=document.getElementById('soal-kunci');if(!key)return;
+      const arr=String(key.value||'').split('|').filter(Boolean);const target=index+direction;
+      if(target<0||target>=arr.length)return;
+      const temp=arr[index];arr[index]=arr[target];arr[target]=temp;key.value=arr.join('|');
+      const checked=new Set(arr);
+      document.querySelectorAll('#soal-answer-builder input[data-isian-word]').forEach(function(el){el.checked=checked.has(el.value);});
+      renderVisualIsianOrder();
     }
     function setVisualSoalKey(v){const el=document.getElementById('soal-kunci');if(el)el.value=v;}
     function syncVisualMultiKey(){const h=document.getElementById('soal-answer-builder'),k=document.getElementById('soal-kunci');k.value=Array.from(h.querySelectorAll('input[type=checkbox]:checked')).map(function(x){return x.value;}).join(',');}
@@ -4425,7 +4447,7 @@ function loadRemedialList() {
       const opsiC = document.getElementById('soal-opsi-c').value;
       const opsiD = document.getElementById('soal-opsi-d').value;
       const kunci = document.getElementById('soal-kunci').value;
-      if (['PG','PG_KOMPLEKS','BENAR_SALAH','URAIAN'].indexOf(tipe) !== -1 && !String(kunci || '').trim()) {
+      if (['PG','PG_KOMPLEKS','BENAR_SALAH','ISIAN_SINGKAT','URAIAN'].indexOf(tipe) !== -1 && !String(kunci || '').trim()) {
         showToast('Tentukan kunci jawaban melalui pilihan yang tersedia sebelum menyimpan.', 'error');
         return;
       }
@@ -4451,7 +4473,7 @@ function loadRemedialList() {
         }
         struktur = { kiri: kiri, kanan: kanan };
       } else if (tipe === 'ISIAN_SINGKAT') {
-        struktur = { jumlah_rumpang: kunci.split('|').length, bank_kata: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
+        struktur = { jumlah_rumpang: kunci.split('|').filter(Boolean).length, bank_kata: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
       } else if (tipe === 'URAIAN') {
         struktur = { jumlah_target: kunci ? kunci.split('|').filter(Boolean).length : 0, pilihan_poin: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
       }
