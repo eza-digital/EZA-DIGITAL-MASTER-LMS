@@ -802,7 +802,7 @@
       'saveMasterTahunAjaran', 'saveMateri', 'savePengumuman', 'savePenugasanGuru',
       'saveSoalEvaluasi', 'saveSystemSettings', 'saveTugas', 'saveUser', 'useRegularEvaluationQuestionsForRemedial',
       'submitEvaluasiSiswa', 'submitTugasSiswa', 'startOrResumeEvaluasiSession', 'saveEvaluasiProgress', 'recordEvaluasiViolation',
-      'createRemedial', 'setRemedialStatus', 'startRemedialAttempt'
+      'createRemedial', 'setRemedialStatus', 'startRemedialAttempt', 'markPengumumanRead'
     ]);
 
     // Cache per modul. Mutasi yang tidak tercantum memakai fallback clearUser()
@@ -815,7 +815,7 @@
       saveEvaluasiProgress: ['evaluasi', 'dashboard'], recordEvaluasiViolation: ['evaluasi', 'dashboard'],
       createRemedial: ['evaluasi', 'dashboard'], setRemedialStatus: ['evaluasi', 'dashboard'], startRemedialAttempt: ['evaluasi', 'dashboard'],
       useRegularEvaluationQuestionsForRemedial: ['evaluasi', 'dashboard'],
-      savePengumuman: ['dashboard'], deletePengumuman: ['dashboard'], saveSystemSettings: ['dashboard'],
+      savePengumuman: ['dashboard'], deletePengumuman: ['dashboard'], markPengumumanRead: ['dashboard'], saveSystemSettings: ['dashboard'],
       saveMasterTahunAjaran: ['dashboard'], saveMasterKelas: ['dashboard'], saveMasterMapel: ['dashboard'],
       saveUser: ['dashboard'], deleteUser: ['dashboard'], importUsersCsv: ['dashboard']
     };
@@ -952,6 +952,25 @@
 
     // Menghitung request proses data agar animasi tidak hilang ketika masih ada
     // request lain yang berjalan secara bersamaan.
+    // Telemetria leve, somente em memória: não registra payload, token ou dados pessoais.
+    const MASTER_LMS_PERF = (function () {
+      const state = { startedAt: Date.now(), apiCalls: 0, apiErrors: 0, cacheHits: 0, cacheMisses: 0, cacheReadMs: 0, networkMs: 0, revalidations: 0, revalidationErrors: 0, lastActions: [] };
+      function addAction(action, duration, ok) {
+        state.lastActions.push({ action: String(action), durationMs: Math.round(duration), ok: !!ok, at: Date.now() });
+        if (state.lastActions.length > 30) state.lastActions.shift();
+      }
+      return Object.freeze({
+        recordCache: function (hit, duration) { if (hit) state.cacheHits++; else state.cacheMisses++; state.cacheReadMs += duration; },
+        startApi: function () { state.apiCalls++; return (window.performance && performance.now) ? performance.now() : Date.now(); },
+        finishApi: function (start, action, ok) { const d = ((window.performance && performance.now) ? performance.now() : Date.now()) - start; state.networkMs += d; if (!ok) state.apiErrors++; addAction(action, d, ok); },
+        revalidation: function (ok) { state.revalidations++; if (!ok) state.revalidationErrors++; },
+        snapshot: function () { return JSON.parse(JSON.stringify(state)); },
+        reset: function () { state.startedAt = Date.now(); state.apiCalls = 0; state.apiErrors = 0; state.cacheHits = 0; state.cacheMisses = 0; state.cacheReadMs = 0; state.networkMs = 0; state.revalidations = 0; state.revalidationErrors = 0; state.lastActions = []; },
+        report: function () { const result = JSON.parse(JSON.stringify(state)); console.table(result.lastActions); console.info('[MASTER LMS Performance]', result); return result; }
+      });
+    })();
+    window.MASTERLMSPerformance = MASTER_LMS_PERF;
+
     let ACTIVE_PROCESS_LOADER_REQUESTS = 0;
 
     // SMART CACHE: cache data baca terpilih per pengguna/role/TA/kelas/mapel.
@@ -1005,6 +1024,7 @@
       if (SMART_CACHE_REVALIDATION_IN_FLIGHT.has(key)) return SMART_CACHE_REVALIDATION_IN_FLIGHT.get(key);
       const revisionKey = getSmartCacheRevisionKey(ctx);
       const capturedRevision = SMART_CACHE_REVISION.get(revisionKey) || 0;
+      const perfStart = (window.performance && performance.now) ? performance.now() : Date.now();
       const task = fetch(window.MASTER_LMS_CONFIG.API_ENDPOINT, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: fnName, args: Array.isArray(args) ? args : [] })
@@ -1018,8 +1038,7 @@
               window.dispatchEvent(new CustomEvent('lentera:smart-cache-updated', { detail: { action: fnName, store: ctx.store } }));
             }
           });
-        }).catch(function (error) { console.info('[LENTERA Smart Cache] Revalidasi latar gagal:', error && error.message); })
-        .finally(function () { if (SMART_CACHE_REVALIDATION_IN_FLIGHT.get(key) === task) SMART_CACHE_REVALIDATION_IN_FLIGHT.delete(key); });
+        }).then(function (value) { MASTER_LMS_PERF.revalidation(true); return value; }).catch(function (error) { MASTER_LMS_PERF.revalidation(false); console.info('[LENTERA Smart Cache] Revalidasi latar gagal:', error && error.message); }).finally(function () { if (SMART_CACHE_REVALIDATION_IN_FLIGHT.get(key) === task) SMART_CACHE_REVALIDATION_IN_FLIGHT.delete(key); });
       SMART_CACHE_REVALIDATION_IN_FLIGHT.set(key, task);
       return task;
     }
@@ -1066,7 +1085,10 @@
         const cacheContext = getLENTERASmartCacheContext(fnName, args);
         const cacheEligible = !!cacheContext && !isSessionIndependent && !DATA_MUTATION_FUNCTIONS.has(fnName) && !!requestToken;
         if (cacheEligible) {
+          const cacheReadStart = (window.performance && performance.now) ? performance.now() : Date.now();
           readLENTERASmartCache(fnName, args, cacheContext, false).then(function (cachedResponse) {
+            const cacheReadDuration = ((window.performance && performance.now) ? performance.now() : Date.now()) - cacheReadStart;
+            MASTER_LMS_PERF.recordCache(!!cachedResponse, cacheReadDuration);
             if (cachedResponse && !isStaleSessionRequest()) {
               finishProcessLoaderOnce(); finishNavigationRequestOnce(); resolve(cachedResponse);
               revalidateLENTERASmartCache(fnName, args, cacheContext, requestEpoch, requestToken);
@@ -1082,6 +1104,7 @@
           args: Array.isArray(args) ? args : []
         };
 
+        const apiPerfStart = MASTER_LMS_PERF.startApi();
         fetch(MASTER_LMS_API_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1107,6 +1130,7 @@
             });
           })
           .then(function (response) {
+            MASTER_LMS_PERF.finishApi(apiPerfStart, fnName, true);
             if (isStaleSessionRequest()) {
               finishProcessLoaderOnce();
               finishNavigationRequestOnce();
@@ -1128,6 +1152,7 @@
             finishNavigationRequestOnce();
           })
           .catch(function (err) {
+            MASTER_LMS_PERF.finishApi(apiPerfStart, fnName, false);
             if (isStaleSessionRequest()) {
               finishProcessLoaderOnce();
               finishNavigationRequestOnce();
