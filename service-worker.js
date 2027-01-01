@@ -1,16 +1,15 @@
 /* EZA DIGITAL - MASTER LMS
  * Service Worker PWA
  * Cache hanya untuk aset statis same-origin. API, autentikasi, sesi,
- * data pengguna, Google Apps Script, dan Cloudflare Worker tidak di-cache.
+ * data pengguna, Google Apps Script, Cloudflare Worker, dan manifest dinamis tidak di-cache.
  */
 'use strict';
 
-const SW_VERSION = 'master-lms-static-v2';
+const SW_VERSION = 'master-lms-static-v3';
 const STATIC_CACHE = `${SW_VERSION}-assets`;
 const APP_SHELL = [
   './',
-  './index.html',
-  './manifest.json'
+  './index.html'
 ];
 
 self.addEventListener('install', (event) => {
@@ -20,7 +19,6 @@ self.addEventListener('install', (event) => {
       try {
         await cache.add(new Request(asset, { cache: 'reload' }));
       } catch (error) {
-        // Satu aset yang gagal tidak boleh menggagalkan instalasi SW.
         console.warn('[MASTER LMS SW] Aset tidak berhasil di-cache:', asset, error);
       }
     }
@@ -51,18 +49,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Jangan pernah meng-cache request API, lintas-origin, atau URL dinamis.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/exec') || url.pathname.includes('/api/')) return;
 
-  // Navigasi: network-first agar halaman selalu mengikuti versi terbaru.
+  // Manifest sekarang berasal dari Worker (cross-origin), sehingga tidak masuk cache SW.
+  if (url.pathname.endsWith('/manifest.json')) return;
+
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
         if (response && response.ok) {
           const cache = await caches.open(STATIC_CACHE);
-          cache.put('./index.html', response.clone());
+          await cache.put('./index.html', response.clone());
         }
         return response;
       } catch (error) {
@@ -74,10 +73,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Aset statis same-origin: stale-while-revalidate.
-  const isStaticAsset = /\.(?:css|js|mjs|png|jpg|jpeg|webp|svg|ico|woff2?|ttf)$/i.test(url.pathname)
-    || url.pathname.endsWith('/manifest.json');
-
+  const isStaticAsset = /\.(?:css|js|mjs|png|jpg|jpeg|webp|svg|ico|woff2?|ttf)$/i.test(url.pathname);
   if (!isStaticAsset) return;
 
   event.respondWith((async () => {
@@ -87,9 +83,10 @@ self.addEventListener('fetch', (event) => {
     const networkPromise = fetch(request).then(async (response) => {
       if (response && response.ok && response.type === 'basic' && !/no-store|private/i.test(response.headers.get('Cache-Control') || '')) {
         await cache.put(request, response.clone());
-        // Batasi cache aset agar storage browser tidak tumbuh tanpa batas.
         const keys = await cache.keys();
-        if (keys.length > 100) await Promise.all(keys.slice(0, keys.length - 100).map((key) => cache.delete(key)));
+        if (keys.length > 100) {
+          await Promise.all(keys.slice(0, keys.length - 100).map((key) => cache.delete(key)));
+        }
       }
       return response;
     });
@@ -98,7 +95,6 @@ self.addEventListener('fetch', (event) => {
       event.waitUntil(networkPromise.catch(() => undefined));
       return cached;
     }
-
     return networkPromise;
   })());
 });
