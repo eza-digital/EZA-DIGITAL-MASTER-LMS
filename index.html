@@ -3483,9 +3483,20 @@ function loadRemedialList() {
           return;
         }
         const serverSession = sessionRes.session;
+        const serverAnswers = Object.assign({}, serverSession.answers || {});
+        const localDraftKey = STORAGE_KEYS.EXAM_DRAFT_PREFIX + pending.idEvaluasi + '_' + APP_STATE.user.id_user;
+        let localDraft = null;
+        try { localDraft = JSON.parse(localStorage.getItem(localDraftKey) || 'null'); } catch (e) { localDraft = null; }
+        // Server tetap menjadi sumber utama; draft lokal hanya memulihkan jawaban yang belum ada di server.
+        if (localDraft && localDraft.answers && typeof localDraft.answers === 'object') {
+          Object.keys(localDraft.answers).forEach(function (id) {
+            const hasServerAnswer = Object.prototype.hasOwnProperty.call(serverAnswers, id) && serverAnswers[id] !== null && serverAnswers[id] !== '' && !(Array.isArray(serverAnswers[id]) && !serverAnswers[id].length);
+            if (!hasServerAnswer) serverAnswers[id] = localDraft.answers[id];
+          });
+        }
         APP_STATE.activeExamSession = {
           idEvaluasi: pending.idEvaluasi, evaluasi: pending.evaluasi, soalList: pending.soalList,
-          answers: serverSession.answers || {},
+          answers: serverAnswers,
           waktuMulai: new Date(serverSession.waktu_mulai_ms).toISOString(),
           deadlineMs: Number(serverSession.deadline_ms),
           remainingSeconds: Number(serverSession.remaining_seconds) || 0,
@@ -3495,6 +3506,7 @@ function loadRemedialList() {
         };
         renderActiveCbtScreen();
         installCbtAntiCheatingHandlers();
+        if (localDraft && localDraft.answers) { saveCbtDraftToLocal(); scheduleCbtServerSave(); }
       });
     }
 
@@ -3566,12 +3578,9 @@ function loadRemedialList() {
 
       // 1. PILIHAN GANDA (PG)
       if (tipe === 'PG') {
-        const opts = [
-          { key: 'A', text: s.opsi_a },
-          { key: 'B', text: s.opsi_b },
-          { key: 'C', text: s.opsi_c },
-          { key: 'D', text: s.opsi_d }
-        ].filter(function (o) { return o.text; });
+        const optionTexts = Array.isArray(s.data_struktur && s.data_struktur.opsi) && s.data_struktur.opsi.length
+          ? s.data_struktur.opsi : [s.opsi_a, s.opsi_b, s.opsi_c, s.opsi_d];
+        const opts = optionTexts.map(function (text, index) { return { key: soalOptionLabel(index), text: text }; }).filter(function (o) { return o.text; });
 
         return (
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
@@ -3595,12 +3604,9 @@ function loadRemedialList() {
       // 2. PILIHAN GANDA KOMPLEKS (Multi-Select Toggle)
       if (tipe === 'PG_KOMPLEKS') {
         const selectedArr = Array.isArray(currentAns) ? currentAns : [];
-        const opts = [
-          { key: 'A', text: s.opsi_a },
-          { key: 'B', text: s.opsi_b },
-          { key: 'C', text: s.opsi_c },
-          { key: 'D', text: s.opsi_d }
-        ].filter(function (o) { return o.text; });
+        const optionTexts = Array.isArray(s.data_struktur && s.data_struktur.opsi) && s.data_struktur.opsi.length
+          ? s.data_struktur.opsi : [s.opsi_a, s.opsi_b, s.opsi_c, s.opsi_d];
+        const opts = optionTexts.map(function (text, index) { return { key: soalOptionLabel(index), text: text }; }).filter(function (o) { return o.text; });
 
         return (
           '<p class="text-[11px] font-bold text-sky-700 mb-2">Pilih semua jawaban yang benar (bisa lebih dari satu):</p>' +
@@ -3926,7 +3932,8 @@ function loadRemedialList() {
 
     function formatExamReviewValue(value, tipe, struktur, options) {
       if (value === undefined || value === null || value === '') return 'Tidak dijawab';
-      const optMap = { A: options && options.opsi_a, B: options && options.opsi_b, C: options && options.opsi_c, D: options && options.opsi_d };
+      const dynamicOpts = options && Array.isArray(options.opsi_list) ? options.opsi_list : [options && options.opsi_a, options && options.opsi_b, options && options.opsi_c, options && options.opsi_d];
+      const optMap = {}; dynamicOpts.forEach(function (text, index) { optMap[soalOptionLabel(index)] = text; });
       const labelOpt = function (v) { const k = String(v || '').trim().toUpperCase(); return escapeHtml(k + (optMap[k] ? ' — ' + optMap[k] : '')); };
       if (tipe === 'PG') return labelOpt(value);
       if (tipe === 'PG_KOMPLEKS') return (Array.isArray(value) ? value : String(value).split(',')).map(labelOpt).join('<br>');
@@ -3966,7 +3973,8 @@ function loadRemedialList() {
       const unanswered = item.jawaban_siswa === null || item.jawaban_siswa === undefined || item.jawaban_siswa === '' || (Array.isArray(item.jawaban_siswa) && !item.jawaban_siswa.length);
       const statusText = isFull ? 'BENAR' : (unanswered ? 'TIDAK DIJAWAB' : (pct > 0 ? 'SEBAGIAN BENAR' : 'SALAH'));
       const statusClass = isFull ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
-      const opts = { opsi_a: item.opsi_a, opsi_b: item.opsi_b, opsi_c: item.opsi_c, opsi_d: item.opsi_d };
+      const reviewOptions = item.data_struktur && (item.data_struktur.opsi || item.data_struktur.pernyataan || item.data_struktur.bank_kata || item.data_struktur.pilihan_poin);
+      const opts = { opsi_a: item.opsi_a, opsi_b: item.opsi_b, opsi_c: item.opsi_c, opsi_d: item.opsi_d, opsi_list: (Array.isArray(reviewOptions) && reviewOptions.length ? reviewOptions : [item.opsi_a,item.opsi_b,item.opsi_c,item.opsi_d]) };
       const tipe = String(item.tipe_soal || 'PG').toUpperCase();
       const keyDisplay = tipe === 'MENJODOHKAN'
         ? formatExamReviewValue(item.kunci_jawaban, tipe, item.data_struktur, opts)
@@ -4164,6 +4172,7 @@ function loadRemedialList() {
               '</div>' +
               '<div class="flex items-center gap-2">' +
                 '<button type="button" onclick="downloadTemplateSoalCsv()" class="px-3 py-1.5 rounded-xl bg-white text-sky-700 border border-sky-200 text-xs font-bold">Unduh Template CSV</button>' +
+                '<button type="button" onclick="exportBankSoalCsv(\'' + idEvaluasi + '\')" class="px-3 py-1.5 rounded-xl bg-white text-emerald-700 border border-emerald-200 text-xs font-bold">Ekspor Bank Soal</button>' +
                 '<label class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">' +
                   'Import CSV' +
                   '<input type="file" accept=".csv" class="hidden" onchange="handleImportSoalCsvFile(event, \'' + idEvaluasi + '\')" />' +
@@ -4180,7 +4189,7 @@ function loadRemedialList() {
                 '<div>' +
                   '<label class="block text-[11px] font-bold text-slate-600 mb-1">Tipe Soal (Penilaian Otomatis)</label>' +
                   '<select id="soal-tipe" onchange="updateSoalHelperHint(this.value)" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold">' +
-                    '<option value="PG">1. Pilihan Ganda (A/B/C/D)</option>' +
+                    '<option value="PG">1. Pilihan Ganda (Opsi Dinamis A–Z)</option>' +
                     '<option value="PG_KOMPLEKS">2. Pilihan Ganda Kompleks (Multi-Pilih)</option>' +
                     '<option value="BENAR_SALAH">3. Pernyataan Benar / Salah</option>' +
                     '<option value="MENJODOHKAN">4. Menjodohkan Pasangan</option>' +
@@ -4198,11 +4207,9 @@ function loadRemedialList() {
                 '<label class="block text-[11px] font-bold text-slate-600 mb-1">Pertanyaan Soal *</label>' +
                 '<textarea id="soal-pertanyaan" rows="2" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" placeholder="Tulis pertanyaan..."></textarea>' +
               '</div>' +
-              '<div id="soal-opsi-standar" class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-                '<input id="soal-opsi-a" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi A / Pernyataan 1 / Kata 1" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
-                '<input id="soal-opsi-b" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi B / Pernyataan 2 / Kata 2" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
-                '<input id="soal-opsi-c" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi C / Pernyataan 3 / Kata 3" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
-                '<input id="soal-opsi-d" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi D / Pernyataan 4 / Kata 4" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
+              '<div id="soal-opsi-standar" class="space-y-2">' +
+                '<div id="soal-dynamic-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>' +
+                '<div class="flex flex-wrap items-center gap-2"><button type="button" onclick="addDynamicSoalOption()" class="px-3 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-xs font-bold">+ Tambah Opsi</button><span class="text-[10px] text-slate-500">Maksimal 26 opsi (A–Z), minimal 2 opsi.</span></div>' +
               '</div>' +
               '<div id="soal-matching-builder" class="hidden p-3 rounded-xl border border-violet-200 bg-violet-50 space-y-2">' +
                 '<p class="text-[11px] text-violet-900 font-semibold">Isi pasangan yang benar pada setiap baris. Setelah semua pasangan lengkap, tekan Kunci Jawaban. Tombol Acak Kolom B baru aktif setelah jawaban dikunci.</p>' +
@@ -4249,13 +4256,41 @@ function loadRemedialList() {
           '</div>';
 
         openModal('Bank Soal Evaluasi: ' + res.evaluasi.judul, 'Penilaian otomatis penuh & parsial bebas-typo', bodyHtml, '<button type="button" onclick="closeModal(); fetchAndRenderEvaluasiList();" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Selesai</button>');
+        renderDynamicSoalOptions(['', '', '', '']);
         initMatchingPairRows();
         updateSoalHelperHint(document.getElementById('soal-tipe').value);
       });
     }
 
+    function soalOptionLabel(index) { return String.fromCharCode(65 + index); }
+    function getDynamicSoalOptions() {
+      const host = document.getElementById('soal-dynamic-options');
+      return host ? Array.from(host.querySelectorAll('[data-soal-option]')).map(function (el) { return el.value.trim(); }) : [];
+    }
+    function renderDynamicSoalOptions(values) {
+      const host = document.getElementById('soal-dynamic-options');
+      if (!host) return;
+      const list = Array.isArray(values) && values.length ? values.slice(0, 26) : ['', '', '', ''];
+      while (list.length < 2) list.push('');
+      host.innerHTML = list.map(function (value, index) {
+        const label = soalOptionLabel(index);
+        return '<div class="flex items-center gap-2"><span class="w-7 text-center text-xs font-extrabold text-slate-500">' + label + '</span><input data-soal-option type="text" maxlength="400" value="' + escapeHtml(String(value || '')).replace(/"/g, '&quot;') + '" oninput="renderSoalAnswerBuilder()" placeholder="Isi opsi ' + label + '" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' + (list.length > 2 ? '<button type="button" onclick="removeDynamicSoalOption(' + index + ')" class="px-2 py-2 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold" aria-label="Hapus opsi ' + label + '">×</button>' : '') + '</div>';
+      }).join('');
+      renderSoalAnswerBuilder();
+    }
+    function addDynamicSoalOption() {
+      const values = getDynamicSoalOptions();
+      if (values.length >= 26) { showToast('Maksimal 26 opsi (A–Z).', 'warning'); return; }
+      values.push(''); renderDynamicSoalOptions(values);
+    }
+    function removeDynamicSoalOption(index) {
+      const values = getDynamicSoalOptions();
+      if (values.length <= 2) { showToast('Minimal harus ada 2 opsi.', 'warning'); return; }
+      values.splice(index, 1); renderDynamicSoalOptions(values);
+    }
+
     function updateSoalHelperHint(tipe) {
-      const hints = { PG:'Isi opsi A-D, lalu pilih satu jawaban benar melalui radio.', PG_KOMPLEKS:'Centang semua opsi yang benar.', BENAR_SALAH:'Tentukan Benar atau Salah untuk setiap pernyataan.', MENJODOHKAN:'Isi pasangan yang benar, kunci, lalu acak Kolom B.', ISIAN_SINGKAT:'Isi Bank Kata A-D, centang kata yang menjadi jawaban, lalu atur urutannya dengan tombol naik/turun.', URAIAN:'Centang poin gagasan yang menjadi kunci penilaian.' };
+      const hints = { PG:'Tambahkan opsi sesuai kebutuhan, lalu pilih satu jawaban benar melalui radio.', PG_KOMPLEKS:'Centang semua opsi yang benar.', BENAR_SALAH:'Tentukan Benar atau Salah untuk setiap pernyataan.', MENJODOHKAN:'Isi pasangan yang benar, kunci, lalu acak Kolom B.', ISIAN_SINGKAT:'Isi Bank Kata, centang kata yang menjadi jawaban, lalu atur urutannya dengan tombol naik/turun.', URAIAN:'Centang poin gagasan yang menjadi kunci penilaian.' };
       setText('soal-type-hint', hints[tipe] || '');
       const isMatching = tipe === 'MENJODOHKAN';
       const visual = ['PG','PG_KOMPLEKS','BENAR_SALAH','ISIAN_SINGKAT','URAIAN'].indexOf(tipe) !== -1;
@@ -4271,12 +4306,12 @@ function loadRemedialList() {
     function renderSoalAnswerBuilder() {
       const host=document.getElementById('soal-answer-builder'), type=document.getElementById('soal-tipe'), key=document.getElementById('soal-kunci');
       if(!host||!type||!key)return;
-      const vals=['A','B','C','D'].map(function(k){const el=document.getElementById('soal-opsi-'+k.toLowerCase());return {k:k,t:el?el.value.trim():''};}).filter(function(x){return x.t;});
+      const vals=getDynamicSoalOptions().map(function(t,i){return {k:soalOptionLabel(i),t:t};}).filter(function(x){return x.t;});
       const raw=String(key.value||'').trim();
       if(type.value==='PG') host.innerHTML='<b class="text-xs text-emerald-900">Pilih satu jawaban benar</b>'+(vals.length?vals.map(function(o){return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="radio" name="visual-pg" '+(raw.toUpperCase()===o.k?'checked':'')+' onchange="setVisualSoalKey(\''+o.k+'\')"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join(''):'<small>Isi opsi terlebih dahulu.</small>');
       else if(type.value==='PG_KOMPLEKS'){const a=raw.split(',').map(function(x){return x.trim().toUpperCase();});host.innerHTML='<b class="text-xs text-emerald-900">Centang semua jawaban benar</b>'+vals.map(function(o){return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" value="'+o.k+'" '+(a.indexOf(o.k)>=0?'checked':'')+' onchange="syncVisualMultiKey()"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join('');}
       else if(type.value==='BENAR_SALAH'){const a=raw.split(',');host.innerHTML='<b class="text-xs text-emerald-900">Kunci setiap pernyataan</b>'+vals.map(function(o,i){return '<div class="bg-white border rounded-lg p-2 text-xs"><div><b>Pernyataan '+(i+1)+':</b> '+escapeHtml(o.t)+'</div><div class="flex gap-4 mt-2"><label><input type="radio" name="visual-bs-'+i+'" value="B" '+(a[i]==='B'?'checked':'')+' onchange="syncVisualBsKey()"> Benar</label><label><input type="radio" name="visual-bs-'+i+'" value="S" '+(a[i]==='S'?'checked':'')+' onchange="syncVisualBsKey()"> Salah</label></div></div>';}).join('');}
-      else if(type.value==='URAIAN'){const a=raw.split('|');host.innerHTML='<b class="text-xs text-emerald-900">Centang poin gagasan yang mendapat skor</b><p class="text-[11px] text-slate-600">Urutan poin mengikuti opsi A-D.</p>'+vals.map(function(o){const n=String(o.k.charCodeAt(0)-65);return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" value="'+n+'" '+(a.indexOf(n)>=0?'checked':'')+' onchange="syncVisualUraianKey()"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join('');}
+      else if(type.value==='URAIAN'){const a=raw.split('|');host.innerHTML='<b class="text-xs text-emerald-900">Centang poin gagasan yang mendapat skor</b><p class="text-[11px] text-slate-600">Urutan poin mengikuti opsi yang ditambahkan.</p>'+vals.map(function(o){const n=String(o.k.charCodeAt(0)-65);return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" value="'+n+'" '+(a.indexOf(n)>=0?'checked':'')+' onchange="syncVisualUraianKey()"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join('');}
       else if(type.value==='ISIAN_SINGKAT'){const selected=raw?raw.split('|').map(function(x){return x.trim();}).filter(Boolean):[];host.innerHTML='<b class="text-xs text-emerald-900">Pilih kata jawaban dan susun urutannya</b><p class="text-[11px] text-slate-600">Centang kata yang diperlukan. Gunakan tombol ↑ dan ↓ untuk menyusun urutan jawaban yang benar.</p><div class="space-y-1">'+vals.map(function(o){const checked=selected.indexOf(o.t)>=0;return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" data-isian-word value="'+escapeHtml(o.t).replace(/"/g,'&quot;')+'" '+(checked?'checked':'')+' onchange="syncVisualIsianKey()"><b>'+o.k+'.</b><span>'+escapeHtml(o.t)+'</span></label>';}).join('')+'</div><div class="mt-2 rounded-lg border border-emerald-200 bg-white p-2"><b class="text-[11px] text-slate-700">Urutan kunci jawaban</b><div id="isian-key-order" class="mt-1 space-y-1"></div></div>';renderVisualIsianOrder();}
     }
     function renderVisualIsianOrder(){
@@ -4442,11 +4477,13 @@ function loadRemedialList() {
     function submitNewSoalEvaluasi(event, idEvaluasi) {
       event.preventDefault();
       const tipe = document.getElementById('soal-tipe').value;
-      const opsiA = document.getElementById('soal-opsi-a').value;
-      const opsiB = document.getElementById('soal-opsi-b').value;
-      const opsiC = document.getElementById('soal-opsi-c').value;
-      const opsiD = document.getElementById('soal-opsi-d').value;
+      const opsiList = getDynamicSoalOptions();
+      const opsiA = opsiList[0] || '';
+      const opsiB = opsiList[1] || '';
+      const opsiC = opsiList[2] || '';
+      const opsiD = opsiList[3] || '';
       const kunci = document.getElementById('soal-kunci').value;
+      if (['PG','PG_KOMPLEKS'].indexOf(tipe) !== -1 && (opsiList.filter(Boolean).length < 2 || opsiList.some(function (v, i) { return !v && i < opsiList.length - 1; }))) { showToast('Isi minimal dua opsi dan jangan sisakan opsi kosong di tengah.', 'error'); return; }
       if (['PG','PG_KOMPLEKS','BENAR_SALAH','ISIAN_SINGKAT','URAIAN'].indexOf(tipe) !== -1 && !String(kunci || '').trim()) {
         showToast('Tentukan kunci jawaban melalui pilihan yang tersedia sebelum menyimpan.', 'error');
         return;
@@ -4457,7 +4494,7 @@ function loadRemedialList() {
 
       let struktur = {};
       if (tipe === 'BENAR_SALAH') {
-        struktur = { pernyataan: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
+        struktur = { pernyataan: opsiList.filter(Boolean) };
       } else if (tipe === 'MENJODOHKAN') {
         const matchingHost = document.getElementById('soal-matching-rows');
         if (!matchingHost || matchingHost.dataset.answerLocked !== 'true') {
@@ -4473,10 +4510,12 @@ function loadRemedialList() {
         }
         struktur = { kiri: kiri, kanan: kanan };
       } else if (tipe === 'ISIAN_SINGKAT') {
-        struktur = { jumlah_rumpang: kunci.split('|').filter(Boolean).length, bank_kata: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
+        struktur = { jumlah_rumpang: kunci.split('|').filter(Boolean).length, bank_kata: opsiList.filter(Boolean) };
       } else if (tipe === 'URAIAN') {
-        struktur = { jumlah_target: kunci ? kunci.split('|').filter(Boolean).length : 0, pilihan_poin: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
+        struktur = { jumlah_target: kunci ? kunci.split('|').filter(Boolean).length : 0, pilihan_poin: opsiList.filter(Boolean) };
       }
+
+      if (tipe === 'PG' || tipe === 'PG_KOMPLEKS') struktur = { opsi: opsiList.filter(Boolean) };
 
       const kunciFinal = tipe === 'MENJODOHKAN'
         ? (function () {
@@ -4538,10 +4577,14 @@ function loadRemedialList() {
         document.getElementById('soal-tipe').value = String(soal.tipe_soal || 'PG').toUpperCase();
         document.getElementById('soal-bobot').value = Number(soal.bobot_skor) || 10;
         document.getElementById('soal-pertanyaan').value = soal.pertanyaan || '';
-        document.getElementById('soal-opsi-a').value = soal.opsi_a || '';
-        document.getElementById('soal-opsi-b').value = soal.opsi_b || '';
-        document.getElementById('soal-opsi-c').value = soal.opsi_c || '';
-        document.getElementById('soal-opsi-d').value = soal.opsi_d || '';
+        const editStruktur = soal.data_struktur || {};
+        const savedOptions = Array.isArray(editStruktur.opsi) && editStruktur.opsi.length
+          ? editStruktur.opsi
+          : (String(soal.tipe_soal).toUpperCase() === 'BENAR_SALAH' && Array.isArray(editStruktur.pernyataan) ? editStruktur.pernyataan
+            : String(soal.tipe_soal).toUpperCase() === 'ISIAN_SINGKAT' && Array.isArray(editStruktur.bank_kata) ? editStruktur.bank_kata
+            : String(soal.tipe_soal).toUpperCase() === 'URAIAN' && Array.isArray(editStruktur.pilihan_poin) ? editStruktur.pilihan_poin
+            : [soal.opsi_a || '', soal.opsi_b || '', soal.opsi_c || '', soal.opsi_d || '']);
+        renderDynamicSoalOptions(savedOptions);
         document.getElementById('soal-kunci').value = soal.kunci_jawaban || '';
         document.getElementById('soal-pembahasan').value = soal.pembahasan || '';
         updateSoalHelperHint(document.getElementById('soal-tipe').value);
@@ -6073,11 +6116,24 @@ function renderNilaiDanLaporanView(container) {
       downloadTextFile('TEMPLATE_IMPORT_AKUN_LENTERA.csv', content, 'text/csv;charset=utf-8;');
     }
 
+    function exportBankSoalCsv(idEvaluasi) {
+      callServer('exportDataCsv', [APP_STATE.token, 'BANK_SOAL', { id_evaluasi: idEvaluasi }], { showLoader: true, loaderText: 'Mengekspor bank soal...' }).then(function(res) {
+        if (res && res.success && res.csvContent) { downloadTextFile(res.fileName || 'BANK_SOAL.csv', res.csvContent, 'text/csv;charset=utf-8;'); showToast('Bank soal berhasil diekspor.', 'success'); }
+        else showToast((res && res.message) || 'Gagal mengekspor bank soal.', 'error');
+      });
+    }
+
     function downloadTemplateSoalCsv() {
-      const content =
-        'tipe_soal,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci_jawaban,bobot_skor,pembahasan\r\n' +
-        'PG,"Hasil dari 25 + 15 adalah ...",30,35,40,45,C,10,"25 + 15 = 40"\r\n' +
-        'PG_KOMPLEKS,"Pilih bilangan genap berikut!",2,3,4,5,"A,C",15,"2 dan 4 adalah bilangan genap"';
+      const optionHeaders = Array.from({length:26}, function(_,i){ return 'opsi_' + String.fromCharCode(97+i); });
+      const headers = ['tipe_soal','pertanyaan'].concat(optionHeaders,['kunci_jawaban','bobot_skor','pembahasan','data_struktur_json']);
+      const row1 = ['PG','Hasil dari 25 + 15 adalah ...','30','35','40','45'];
+      while (row1.length < 28) row1.push('');
+      row1.push('C','10','25 + 15 = 40','');
+      const row2 = ['PG_KOMPLEKS','Pilih bilangan genap berikut!','2','3','4','5'];
+      while (row2.length < 28) row2.push('');
+      row2.push('A,C','15','2 dan 4 adalah bilangan genap','');
+      const quote = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"'; };
+      const content = [headers.map(quote).join(','),row1.map(quote).join(','),row2.map(quote).join(',')].join('\r\n');
       downloadTextFile('TEMPLATE_IMPORT_SOAL_LENTERA.csv', content, 'text/csv;charset=utf-8;');
     }
 
