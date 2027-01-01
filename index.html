@@ -862,9 +862,13 @@
       }
       bumpSmartCacheRevision(user, stores);
       return Promise.all(stores.map(function (store) {
-        return window.LENTERASmartCache.clearModule({
-          userId: user.id || user.id_user || user.username, role: user.role
-        }, store);
+        return window.LENTERASmartCache.clearModule(
+          store,
+          {
+            userId: user.id || user.id_user || user.username,
+            role: user.role
+          }
+        );
       }));
     }
 
