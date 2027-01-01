@@ -1,4 +1,3 @@
-```javascript
 /* ============================================================================
  * EZA DIGITAL - MASTER LMS SMART CACHE — IndexedDB Module V1.1
  * Browser-side structured-data cache. No authentication tokens are stored.
@@ -322,8 +321,7 @@
       schemaVersion: record.schemaVersion
     };
   }
-```javascript
-  async function remove(storeName, scopeInput, itemKey) {
+async function remove(storeName, scopeInput, itemKey) {
     if (!DATA_STORES.has(storeName)) {
       throw new Error('Object Store tidak diizinkan: ' + storeName);
     }
