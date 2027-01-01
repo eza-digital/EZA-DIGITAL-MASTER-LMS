@@ -5790,13 +5790,67 @@ function renderNilaiDanLaporanView(container) {
       const bodyHtml =
         '<form class="space-y-3" onsubmit="submitSaveMasterKelas(event)">' +
           '<input id="kls-nama" type="text" required placeholder="Nama Kelas (contoh: Kelas 6A - Ali bin Abi Thalib)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />' +
-          '<select id="kls-tingkat" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">' +
-            '<option value="1">Kelas 1 SD</option><option value="2">Kelas 2 SD</option><option value="3">Kelas 3 SD</option>' +
-            '<option value="4" selected>Kelas 4 SD</option><option value="5">Kelas 5 SD</option><option value="6">Kelas 6 SD</option>' +
+          '<select id="kls-tingkat" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">' +
+            '<option value="">Pilih Tingkat Kelas</option>' +
           '</select>' +
+          '<button type="button" onclick="openMasterTingkatKelasModal()" class="w-full py-2 rounded-xl border border-emerald-200 text-emerald-700 text-xs font-bold">+ Tambah Tingkat Kelas</button>' +
           '<button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Simpan Kelas</button>' +
         '</form>';
       openModal('Tambah Master Kelas SD', 'Penambahan rombongan belajar', bodyHtml, '');
+      loadMasterTingkatKelasOptions();
+    }
+
+    function loadMasterTingkatKelasOptions(selectedValue) {
+      const select = document.getElementById('kls-tingkat');
+      if (!select) return;
+      select.innerHTML = '<option value="">Memuat tingkat kelas...</option>';
+      callServer('getMasterTingkatKelas', [APP_STATE.token], { showLoader: false })
+        .then(function (res) {
+          const rows = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+          select.innerHTML = '<option value="">Pilih Tingkat Kelas</option>';
+          rows.forEach(function (row) {
+            const opt = document.createElement('option');
+            opt.value = row.kode_tingkat;
+            opt.textContent = row.nama_tingkat;
+            if (selectedValue && String(selectedValue) === String(row.kode_tingkat)) opt.selected = true;
+            select.appendChild(opt);
+          });
+          if (!rows.length) {
+            select.innerHTML = '<option value="">Belum ada tingkat kelas — tambahkan terlebih dahulu</option>';
+          }
+        })
+        .catch(function () {
+          select.innerHTML = '<option value="">Gagal memuat tingkat kelas</option>';
+        });
+    }
+
+    function openMasterTingkatKelasModal() {
+      const bodyHtml =
+        '<form class="space-y-3" onsubmit="submitSaveMasterTingkatKelas(event)">' +
+          '<input id="tkt-kode" type="text" required maxlength="20" placeholder="Kode (contoh: 1, 2, VII, X)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />' +
+          '<input id="tkt-nama" type="text" required maxlength="60" placeholder="Nama tingkat (contoh: Kelas 1 SD)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />' +
+          '<input id="tkt-jenjang" type="text" required maxlength="20" value="SD" placeholder="Jenjang (SD/SMP/SMA/SMK)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />' +
+          '<button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan Tingkat Kelas</button>' +
+        '</form>';
+      openModal('Tambah Tingkat Kelas', 'Data akan disimpan ke master database', bodyHtml, '');
+    }
+
+    function submitSaveMasterTingkatKelas(event) {
+      event.preventDefault();
+      callServer('saveMasterTingkatKelas', [APP_STATE.token, {
+        kode_tingkat: document.getElementById('tkt-kode').value,
+        nama_tingkat: document.getElementById('tkt-nama').value,
+        jenjang: document.getElementById('tkt-jenjang').value
+      }], { showLoader: true }).then(function (res) {
+        if (res && res.success) {
+          showToast(res.message, 'success');
+          closeModal();
+          loadMasterTingkatKelasOptions(document.getElementById('tkt-kode') ? document.getElementById('tkt-kode').value : '');
+          openMasterKelasModal();
+        } else {
+          showToast((res && res.message) || 'Gagal menyimpan tingkat kelas.', 'error');
+        }
+      });
     }
 
     function submitSaveMasterKelas(event) {
