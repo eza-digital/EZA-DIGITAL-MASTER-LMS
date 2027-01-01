@@ -853,22 +853,41 @@
 
     function invalidateLENTERASmartCacheAfterMutation(fnName, user) {
       if (!user || !window.LENTERASmartCache) return Promise.resolve();
-      const stores = SMART_CACHE_INVALIDATION_MAP[fnName];
-      if (!stores || !stores.length) {
-        bumpSmartCacheRevision(user, ['dashboard', 'materi', 'tugas', 'evaluasi']);
-        return window.LENTERASmartCache.clearUser({
-          userId: user.id || user.id_user || user.username, role: user.role
-        });
+
+      const userScope = {
+        userId: user.id || user.id_user || user.username,
+        role: user.role
+      };
+      const configuredStores = SMART_CACHE_INVALIDATION_MAP[fnName];
+
+      // Fallback aman: mutasi tanpa pemetaan membersihkan cache milik pengguna.
+      if (!Array.isArray(configuredStores) || !configuredStores.length) {
+        const fallbackStores = ['dashboard', 'materi', 'tugas', 'evaluasi'];
+        bumpSmartCacheRevision(user, fallbackStores);
+        return window.LENTERASmartCache.clearUser(userScope);
       }
+
+      // Kompatibel dengan daftar nama store berbentuk string maupun objek.
+      // Contoh objek yang didukung: {storeName:'dashboard'}, {name:'dashboard'},
+      // {store:'dashboard'}, atau {objectStore:'dashboard'}.
+      const stores = configuredStores.map(function (item) {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          return item.storeName || item.name || item.store || item.objectStore || item.id || null;
+        }
+        return null;
+      }).filter(function (name) {
+        return typeof name === 'string' && name.trim() !== '';
+      });
+
+      if (!stores.length) {
+        console.warn('[LENTERA Smart Cache] Pemetaan store tidak valid untuk mutasi:', fnName);
+        return window.LENTERASmartCache.clearUser(userScope);
+      }
+
       bumpSmartCacheRevision(user, stores);
-      return Promise.all(stores.map(function (store) {
-        return window.LENTERASmartCache.clearModule(
-          store,
-          {
-            userId: user.id || user.id_user || user.username,
-            role: user.role
-          }
-        );
+      return Promise.all(stores.map(function (storeName) {
+        return window.LENTERASmartCache.clearModule(storeName, userScope);
       }));
     }
 
