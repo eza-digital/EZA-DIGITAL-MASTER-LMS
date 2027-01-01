@@ -346,12 +346,12 @@
           </svg>
         </div>
       </div>
-      <div class="lentera-loading-brand">LENTERA</div>
-      <div class="lentera-loading-fullname">Learning Terpadu Al-'Ashar</div>
-      <div class="lentera-loading-school">SDS ISLAM AL 'ASHAR</div>
+      <div class="lentera-loading-brand" id="loading-brand-name">MASTER LMS</div>
+      <div class="lentera-loading-fullname" id="loading-brand-fullname">Learning Management System</div>
+      <div class="lentera-loading-school" id="loading-school-name"></div>
       <div class="lentera-loading-track" aria-hidden="true"><span></span></div>
-      <p id="loading-text" class="lentera-loading-status">Memuat data LENTERA...</p>
-      <div class="lentera-loading-caption">Mohon tunggu sebentar</div>
+      <p id="loading-text" class="lentera-loading-status">Menyiapkan aplikasi...</p>
+      <div class="lentera-loading-caption" id="loading-caption">Mohon tunggu sebentar</div>
     </div>
   </div>
 
@@ -376,7 +376,7 @@
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-emerald-50 text-emerald-700 border border-emerald-200/70 mb-2">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span id="login-school-name">SDS ISLAM AL 'ASHAR</span>
+          <span id="login-badge-text">Platform Pembelajaran Digital</span>
         </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" id="login-app-name">LENTERA</h1>
         <p class="text-xs sm:text-sm font-medium text-sky-700 mt-0.5" id="login-app-fullname">Learning Terpadu Al-'Ashar</p>
@@ -458,7 +458,7 @@
           id="login-submit-btn"
           class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2"
         >
-          <span>Masuk ke LENTERA</span>
+          <span id="login-button-text">Masuk ke Aplikasi</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
           </svg>
@@ -467,7 +467,7 @@
 
       <div class="mt-6 pt-5 border-t border-slate-100 text-center">
         <p class="text-[11px] text-slate-400">
-          Platform Pembelajaran Digital Terpadu &bull; <strong class="text-slate-600">SDS ISLAM AL 'ASHAR</strong>
+          <span id="login-footer-text">Platform Pembelajaran Digital Terpadu</span> &bull; <strong id="login-footer-school" class="text-slate-600"></strong>
         </p>
       </div>
     </div>
@@ -536,7 +536,7 @@
             </div>
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="md:hidden font-heading font-extrabold text-base text-slate-900">LENTERA</span>
+                <span class="md:hidden font-heading font-extrabold text-base text-slate-900" id="mobile-header-app-name">MASTER LMS</span>
                 <span class="hidden md:inline font-heading font-bold text-base text-slate-800" id="header-page-title">Beranda Utama</span>
               </div>
               <p class="text-[11px] text-slate-500 truncate" id="header-user-subtitle">Memuat profil...</p>
@@ -596,7 +596,7 @@
       <div class="w-12 h-1.5 rounded-full bg-slate-200 mx-auto mb-4"></div>
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 class="font-bold text-base text-slate-900">Semua Menu LENTERA</h3>
+          <h3 class="font-bold text-base text-slate-900"><span id="all-menu-title">Semua Menu</span></h3>
           <p class="text-xs text-slate-500">Pilih layanan pembelajaran yang ingin dibuka</p>
         </div>
         <button type="button" onclick="closeMobileDrawer()" class="p-2 rounded-xl bg-slate-100 text-slate-600">
@@ -663,7 +663,9 @@
         appVersion: '1.0.0',
         themeColor: '#0f766e',
         backgroundColor: '#ffffff',
-        namaSekolah: "SDS ISLAM AL 'ASHAR",
+        appDescription: 'Learning Management System', loginBadgeText: 'Platform Pembelajaran Digital', loginButtonText: 'Masuk ke Aplikasi',
+        loadingTitle: 'Memuat Aplikasi', loadingSubtitle: 'Mohon tunggu sebentar', loadingStatus: 'Menyiapkan aplikasi...', dashboardGreeting: 'Selamat datang di', navAllTitle: 'Semua Menu', footerText: 'Platform Pembelajaran Digital Terpadu',
+        namaSekolah: '',
         sloganSekolah: 'Learning Management System',
         logoUrl: '',
         maxUploadMb: 5
@@ -779,11 +781,22 @@
 
     function applyPublicLoginBranding(cfg) {
       APP_STATE.school = Object.assign({}, APP_STATE.school, cfg);
-      setText('login-school-name', cfg.namaSekolah || "SDS ISLAM AL 'ASHAR");
+      setText('login-school-name', cfg.namaSekolah || '');
+      setText('login-badge-text', cfg.loginBadgeText || 'Platform Pembelajaran Digital');
+      setText('login-button-text', cfg.loginButtonText || 'Masuk ke Aplikasi');
+      setText('loading-brand-name', cfg.appShortName || cfg.appName || 'MASTER LMS');
+      setText('loading-brand-fullname', cfg.loadingSubtitle || cfg.appFullName || 'Learning Management System');
+      setText('loading-school-name', cfg.namaSekolah || '');
+      setText('loading-text', cfg.loadingStatus || 'Menyiapkan aplikasi...');
+      setText('loading-caption', cfg.loadingSubtitle || 'Mohon tunggu sebentar');
+      setText('login-footer-text', cfg.footerText || 'Platform Pembelajaran Digital Terpadu');
+      setText('login-footer-school', cfg.namaSekolah || '');
+      setText('all-menu-title', cfg.navAllTitle || 'Semua Menu');
       setText('login-app-name', cfg.appShortName || cfg.appName || 'MASTER LMS');
       setText('login-app-fullname', cfg.appFullName || "EZA DIGITAL - Master Learning Management System");
-      setText('login-app-slogan', '"' + (cfg.sloganSekolah || 'Learning Management System') + '"');
-      document.title = (cfg.appName || 'EZA DIGITAL - MASTER LMS') + ' | ' + (cfg.appFullName || 'Learning Management System');
+      setText('login-app-slogan', cfg.sloganSekolah ? '"' + cfg.sloganSekolah + '"' : '');
+      document.title = (cfg.appName || 'MASTER LMS') + ' | ' + (cfg.appFullName || 'Learning Management System');
+      document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content = cfg.appShortName || cfg.appName || 'MASTER LMS';});
       if (cfg.themeColor && /^#[0-9a-f]{6}$/i.test(cfg.themeColor)) {
         let themeMeta = document.querySelector('meta[name="theme-color"]');
         if (!themeMeta) {
@@ -1470,14 +1483,22 @@
       const u = APP_STATE.user;
 
       setText('sidebar-app-name', s.appShortName || s.appName || 'MASTER LMS');
-      document.title = (s.appName || 'EZA DIGITAL - MASTER LMS') + ' | ' + (s.appFullName || 'Learning Management System');
+      setText('mobile-header-app-name', s.appShortName || s.appName || 'MASTER LMS');
+      setText('loading-brand-name', s.appShortName || s.appName || 'MASTER LMS');
+      setText('loading-brand-fullname', s.loadingSubtitle || s.appFullName || 'Learning Management System');
+      setText('loading-school-name', s.namaSekolah || '');
+      setText('loading-text', s.loadingStatus || 'Menyiapkan aplikasi...');
+      setText('loading-caption', s.loadingSubtitle || 'Mohon tunggu sebentar');
+      document.title = (s.appName || 'MASTER LMS') + ' | ' + (s.appFullName || 'Learning Management System');
+      document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content = s.appShortName || s.appName || 'MASTER LMS';});
       if (s.themeColor && /^#[0-9a-f]{6}$/i.test(s.themeColor)) {
         const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) themeMeta.content = s.themeColor;
       }
       document.documentElement.style.setProperty('--app-theme-color', s.themeColor || '#0f766e');
       document.documentElement.style.setProperty('--app-background-color', s.backgroundColor || '#ffffff');
-      setText('sidebar-school-name', s.namaSekolah || "SDS ISLAM AL 'ASHAR");
+      setText('sidebar-school-name', s.namaSekolah || '');
+      setText('all-menu-title', s.navAllTitle || 'Semua Menu');
       setText('sidebar-role-badge', u.role);
 
       // LOGO #2 (Sidebar Desktop) & LOGO #3 (Header Mobile)
@@ -5576,6 +5597,22 @@ function renderNilaiDanLaporanView(container) {
                 '<div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Pendek</label><input id="set-app-short-name" type="text" maxlength="30" required value="' + escapeHtml(s.appShortName || 'MASTER LMS') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
               '</div>' +
               '<div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap Aplikasi</label><input id="set-app-full-name" type="text" maxlength="160" value="' + escapeHtml(s.appFullName || '') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+              '<h4 class="font-bold text-sm text-slate-800 pt-2">Branding Login & Loading Screen</h4>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Deskripsi Aplikasi</label><input id="set-app-description" type="text" value="' + escapeHtml(s.appDescription || 'Learning Management System') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Badge Login</label><input id="set-login-badge" type="text" value="' + escapeHtml(s.loginBadgeText || 'Platform Pembelajaran Digital') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Teks Tombol Login</label><input id="set-login-button" type="text" value="' + escapeHtml(s.loginButtonText || 'Masuk ke Aplikasi') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Judul Loading Screen</label><input id="set-loading-title" type="text" value="' + escapeHtml(s.loadingTitle || 'Memuat Aplikasi') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Subjudul Loading Screen</label><input id="set-loading-subtitle" type="text" value="' + escapeHtml(s.loadingSubtitle || 'Mohon tunggu sebentar') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Status Loading</label><input id="set-loading-status" type="text" value="' + escapeHtml(s.loadingStatus || 'Menyiapkan aplikasi...') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+              '</div>' +
+              '<h4 class="font-bold text-sm text-slate-800 pt-2">Navigasi & Dashboard</h4>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Sapaan Dashboard</label><input id="set-dashboard-greeting" type="text" value="' + escapeHtml(s.dashboardGreeting || 'Selamat datang di') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-xs font-bold text-slate-600 mb-1">Judul Menu Lainnya</label><input id="set-nav-all-title" type="text" value="' + escapeHtml(s.navAllTitle || 'Semua Menu') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+                '<div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-600 mb-1">Teks Footer</label><input id="set-footer-text" type="text" value="' + escapeHtml(s.footerText || 'Platform Pembelajaran Digital Terpadu') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
+              '</div>' +
+              '<div class="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-3"><div class="text-[10px] font-bold uppercase tracking-wide text-emerald-700 mb-1">Preview Branding</div><div class="font-extrabold text-slate-900" id="branding-preview-name">' + escapeHtml(s.appShortName || 'MASTER LMS') + '</div><div class="text-xs text-slate-600" id="branding-preview-subtitle">' + escapeHtml(s.appFullName || 'Learning Management System') + '</div><div class="text-[11px] text-slate-500 mt-1" id="branding-preview-school">' + escapeHtml(s.namaSekolah || '') + '</div></div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
                 '<div><label class="block text-xs font-bold text-slate-600 mb-1">Versi</label><input id="set-app-version" type="text" maxlength="20" value="' + escapeHtml(s.appVersion || '1.0.0') + '" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" /></div>' +
                 '<div><label class="block text-xs font-bold text-slate-600 mb-1">Warna Tema</label><input id="set-app-theme-color" type="color" value="' + escapeHtml(s.themeColor || '#0f766e') + '" class="w-full h-9 rounded-xl border border-slate-200 px-1" /></div>' +
@@ -5646,7 +5683,16 @@ function renderNilaiDanLaporanView(container) {
           '</div>' +
         '</div>';
 
+      ['set-app-short-name','set-app-full-name','set-nama-sekolah'].forEach(function(id){ const el=document.getElementById(id); if(el) el.addEventListener('input', updateBrandingPreview); });
+      updateBrandingPreview();
       loadBackupFilesList();
+    }
+
+    function updateBrandingPreview() {
+      const val = id => (document.getElementById(id) || {}).value || '';
+      setText('branding-preview-name', val('set-app-short-name') || 'MASTER LMS');
+      setText('branding-preview-subtitle', val('set-app-full-name') || 'Learning Management System');
+      setText('branding-preview-school', val('set-nama-sekolah'));
     }
 
     async function submitSaveSystemSettings(event) {
@@ -5659,6 +5705,15 @@ function renderNilaiDanLaporanView(container) {
         APP_VERSION: document.getElementById('set-app-version').value.trim(),
         APP_THEME_COLOR: document.getElementById('set-app-theme-color').value,
         APP_BACKGROUND_COLOR: document.getElementById('set-app-background-color').value,
+        APP_DESCRIPTION: document.getElementById('set-app-description').value.trim(),
+        LOGIN_BADGE_TEXT: document.getElementById('set-login-badge').value.trim(),
+        LOGIN_BUTTON_TEXT: document.getElementById('set-login-button').value.trim(),
+        LOADING_TITLE: document.getElementById('set-loading-title').value.trim(),
+        LOADING_SUBTITLE: document.getElementById('set-loading-subtitle').value.trim(),
+        LOADING_STATUS: document.getElementById('set-loading-status').value.trim(),
+        DASHBOARD_GREETING: document.getElementById('set-dashboard-greeting').value.trim(),
+        NAV_ALL_TITLE: document.getElementById('set-nav-all-title').value.trim(),
+        FOOTER_TEXT: document.getElementById('set-footer-text').value.trim(),
         NAMA_SEKOLAH: document.getElementById('set-nama-sekolah').value,
         NPSN: document.getElementById('set-npsn').value,
         SLOGAN_SEKOLAH: document.getElementById('set-slogan').value,
