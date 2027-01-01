@@ -338,12 +338,14 @@
     <div class="lentera-loading-panel" role="status">
       <div class="lentera-loading-mark" aria-hidden="true">
         <div class="lentera-loading-orbit"></div>
-        <div class="lentera-loading-logo">
-          <svg viewBox="0 0 48 48" fill="none">
-            <path d="M24 6C17 12 13 18 13 24C13 30.075 17.925 35 24 35C30.075 35 35 30.075 35 24C35 18 31 12 24 6Z" fill="#10B981" fill-opacity=".16" stroke="#059669" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M24 14V28M19 22L24 17L29 22" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="16" y="38" width="16" height="4" rx="2" fill="#059669"/>
-          </svg>
+        <div class="lentera-loading-logo" id="loading-logo-wrapper">
+          <div class="w-full h-full flex items-center justify-center rounded-full bg-emerald-50/70">
+            <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path d="M24 6C17 12 13 18 13 24C13 30.075 17.925 35 24 35C30.075 35 35 30.075 35 24C35 18 31 12 24 6Z" fill="#10B981" fill-opacity=".16" stroke="#059669" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M24 14V28M19 22L24 17L29 22" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="16" y="38" width="16" height="4" rx="2" fill="#059669"/>
+            </svg>
+          </div>
         </div>
       </div>
       <div class="lentera-loading-brand" id="loading-brand-name">MASTER LMS</div>
@@ -785,23 +787,31 @@
     }
 
     function applyPublicLoginBranding(cfg) {
+      cfg = cfg || {};
       APP_STATE.school = Object.assign({}, APP_STATE.school, cfg);
+
+      // Login: map each visible element to its matching Admin setting.
       setText('login-school-name', cfg.namaSekolah || '');
       setText('login-badge-text', cfg.loginBadgeText || 'Platform Pembelajaran Digital');
       setText('login-button-text', cfg.loginButtonText || 'Masuk ke Aplikasi');
-      setText('loading-brand-name', cfg.appShortName || cfg.appName || 'MASTER LMS');
-      setText('loading-brand-fullname', cfg.loadingSubtitle || cfg.appFullName || 'Learning Management System');
-      setText('loading-school-name', cfg.namaSekolah || '');
-      setText('loading-text', cfg.loadingStatus || 'Menyiapkan aplikasi...');
-      setText('loading-caption', cfg.loadingSubtitle || 'Mohon tunggu sebentar');
+      setText('login-app-name', cfg.appShortName || cfg.appName || 'MASTER LMS');
+      setText('login-app-fullname', cfg.appFullName || '');
+      setText('login-app-slogan', cfg.appDescription || '');
       setText('login-footer-text', cfg.footerText || 'Platform Pembelajaran Digital Terpadu');
       setText('login-footer-school', cfg.namaSekolah || '');
       setText('all-menu-title', cfg.navAllTitle || 'Semua Menu');
-      setText('login-app-name', cfg.appShortName || cfg.appName || 'MASTER LMS');
-      setText('login-app-fullname', cfg.appFullName || "EZA DIGITAL - Master Learning Management System");
-      setText('login-app-slogan', cfg.sloganSekolah ? '"' + cfg.sloganSekolah + '"' : '');
-      document.title = (cfg.appName || 'MASTER LMS') + ' | ' + (cfg.appFullName || 'Learning Management System');
-      document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content = cfg.appShortName || cfg.appName || 'MASTER LMS';});
+
+      // Loading screen: title, subtitle, school and status are separate settings.
+      setText('loading-brand-name', cfg.loadingTitle || cfg.appShortName || cfg.appName || 'MASTER LMS');
+      setText('loading-brand-fullname', cfg.loadingSubtitle || 'Mohon tunggu sebentar');
+      setText('loading-school-name', cfg.namaSekolah || '');
+      setText('loading-text', cfg.loadingStatus || 'Menyiapkan aplikasi...');
+      setText('loading-caption', cfg.loadingSubtitle || 'Mohon tunggu sebentar');
+
+      document.title = (cfg.appShortName || cfg.appName || 'MASTER LMS') + (cfg.appFullName ? ' | ' + cfg.appFullName : '');
+      document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]').forEach(function (m) {
+        m.content = cfg.appShortName || cfg.appName || 'MASTER LMS';
+      });
       if (cfg.themeColor && /^#[0-9a-f]{6}$/i.test(cfg.themeColor)) {
         let themeMeta = document.querySelector('meta[name="theme-color"]');
         if (!themeMeta) {
@@ -816,11 +826,14 @@
 
       if (cfg.logoUrl) {
         renderLogoIntoContainer('login-logo-wrapper', cfg.logoUrl, 'w-full h-full object-contain rounded-[1.25rem] bg-white p-1.5');
+        renderLogoIntoContainer('loading-logo-wrapper', cfg.logoUrl, 'w-full h-full object-contain rounded-full bg-white p-2');
       }
       if (cfg.setupWarning) {
         const warnEl = document.getElementById('login-setup-warning');
-        warnEl.textContent = cfg.setupWarning;
-        warnEl.classList.remove('hidden');
+        if (warnEl) {
+          warnEl.textContent = cfg.setupWarning;
+          warnEl.classList.remove('hidden');
+        }
       }
     }
 
@@ -1489,11 +1502,9 @@
 
       setText('sidebar-app-name', s.appShortName || s.appName || 'MASTER LMS');
       setText('mobile-header-app-name', s.appShortName || s.appName || 'MASTER LMS');
-      setText('loading-brand-name', s.appShortName || s.appName || 'MASTER LMS');
-      setText('loading-brand-fullname', s.loadingSubtitle || s.appFullName || 'Learning Management System');
-      setText('loading-school-name', s.namaSekolah || '');
-      setText('loading-text', s.loadingStatus || 'Menyiapkan aplikasi...');
-      setText('loading-caption', s.loadingSubtitle || 'Mohon tunggu sebentar');
+      // Reuse the same branding mapper so shell initialization cannot overwrite
+      // login/loading identity with a different fallback mapping.
+      applyPublicLoginBranding(s);
       document.title = (s.appName || 'MASTER LMS') + ' | ' + (s.appFullName || 'Learning Management System');
       document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content = s.appShortName || s.appName || 'MASTER LMS';});
       if (s.themeColor && /^#[0-9a-f]{6}$/i.test(s.themeColor)) {
@@ -6171,7 +6182,9 @@ function renderNilaiDanLaporanView(container) {
     function renderLogoIntoContainer(containerId, logoUrl, imgClass) {
       const el = document.getElementById(containerId);
       if (!el || !logoUrl) return;
-      el.innerHTML = '<img src="' + escapeHtml(logoUrl) + '" alt="Logo sekolah" class="' + imgClass + '" />';
+      const safeUrl = String(logoUrl).trim();
+      if (!safeUrl) return;
+      el.innerHTML = '<img src="' + escapeHtml(safeUrl) + '" alt="Logo aplikasi" class="' + imgClass + '" />';
     }
 
     function setText(id, val) {
