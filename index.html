@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>  <script>document.documentElement.classList.add("branding-pending");</script>
+<head>\n  <script>document.documentElement.classList.add("branding-pending");</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#059669" />
@@ -4199,10 +4199,10 @@ function loadRemedialList() {
                 '<textarea id="soal-pertanyaan" rows="2" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" placeholder="Tulis pertanyaan..."></textarea>' +
               '</div>' +
               '<div id="soal-opsi-standar" class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-                '<input id="soal-opsi-a" type="text" placeholder="Opsi A / Pernyataan 1 / Kata 1" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
-                '<input id="soal-opsi-b" type="text" placeholder="Opsi B / Pernyataan 2 / Kata 2" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
-                '<input id="soal-opsi-c" type="text" placeholder="Opsi C / Pernyataan 3 / Kata 3" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
-                '<input id="soal-opsi-d" type="text" placeholder="Opsi D / Pernyataan 4 / Kata 4" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
+                '<input id="soal-opsi-a" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi A / Pernyataan 1 / Kata 1" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
+                '<input id="soal-opsi-b" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi B / Pernyataan 2 / Kata 2" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
+                '<input id="soal-opsi-c" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi C / Pernyataan 3 / Kata 3" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
+                '<input id="soal-opsi-d" type="text" oninput="renderSoalAnswerBuilder()" placeholder="Opsi D / Pernyataan 4 / Kata 4" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
               '</div>' +
               '<div id="soal-matching-builder" class="hidden p-3 rounded-xl border border-violet-200 bg-violet-50 space-y-2">' +
                 '<p class="text-[11px] text-violet-900 font-semibold">Isi pasangan yang benar pada setiap baris. Setelah semua pasangan lengkap, tekan Kunci Jawaban. Tombol Acak Kolom B baru aktif setelah jawaban dikunci.</p>' +
@@ -4215,6 +4215,7 @@ function loadRemedialList() {
                 '</div>' +
                 '<p id="matching-lock-status" class="text-[10px] text-violet-700">Langkah 1: lengkapi pasangan. Langkah 2: Kunci Jawaban. Langkah 3: Acak Kolom B. Minimal 2 dan maksimal 10 pasangan.</p>' +
               '</div>' +
+              '<div id="soal-answer-builder" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2"></div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                 '<input id="soal-kunci" type="text" required placeholder="Kunci Jawaban (misal: B atau A,C atau B,S,B,B)" class="rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-bold" />' +
                 '<input id="soal-pembahasan" type="text" placeholder="Pembahasan singkat (opsional)" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />' +
@@ -4254,34 +4255,33 @@ function loadRemedialList() {
     }
 
     function updateSoalHelperHint(tipe) {
-      const hints = {
-        PG: 'Isi Opsi A, B, C, D dan masukkan Kunci Jawaban huruf tunggal (contoh: B).',
-        PG_KOMPLEKS: 'Isi Opsi A-D dan pisahkan kunci benar dengan koma (contoh: A,C).',
-        BENAR_SALAH: 'Isi Opsi A-D sebagai 4 pernyataan, dan kunci urutan B/S dipisah koma (contoh: B,S,B,B).',
-        MENJODOHKAN: 'Isi pasangan yang benar, tekan Kunci Jawaban, lalu gunakan Acak Kolom B. Minimal 2 pasangan.',
-        ISIAN_SINGKAT: 'Isi Opsi A-D sebagai Bank Kata, dan kunci urutan kata dipisah | (contoh: pembilang|penyebut).',
-        URAIAN: 'Isi Opsi A-D sebagai pilihan gagasan, dan kunci indeks poin benar dipisah | (contoh: 0|1|3).'
-      };
+      const hints = { PG:'Isi opsi A-D, lalu pilih satu jawaban benar melalui radio.', PG_KOMPLEKS:'Centang semua opsi yang benar.', BENAR_SALAH:'Tentukan Benar atau Salah untuk setiap pernyataan.', MENJODOHKAN:'Isi pasangan yang benar, kunci, lalu acak Kolom B.', ISIAN_SINGKAT:'Isi Bank Kata dan kunci urutan kata seperti format sebelumnya.', URAIAN:'Centang poin gagasan yang menjadi kunci penilaian.' };
       setText('soal-type-hint', hints[tipe] || '');
       const isMatching = tipe === 'MENJODOHKAN';
-      const standard = document.getElementById('soal-opsi-standar');
-      const matching = document.getElementById('soal-matching-builder');
-      const keyInput = document.getElementById('soal-kunci');
-      if (standard) standard.classList.toggle('hidden', isMatching);
-      if (matching) matching.classList.toggle('hidden', !isMatching);
-      if (keyInput) {
-        keyInput.classList.toggle('hidden', isMatching);
-        keyInput.required = !isMatching;
-      }
-      // Input MENJODOHKAN hanya wajib saat tipe soal MENJODOHKAN aktif.
-      // Jika builder tersembunyi, atribut required harus dilepas agar validasi
-      // browser tidak memblokir submit form tipe soal lainnya.
-      if (matching) {
-        matching.querySelectorAll('[data-match-left], [data-match-right]').forEach(function (input) {
-          input.required = isMatching;
-        });
-      }
+      const visual = ['PG','PG_KOMPLEKS','BENAR_SALAH','URAIAN'].indexOf(tipe) !== -1;
+      const standard=document.getElementById('soal-opsi-standar'), matching=document.getElementById('soal-matching-builder'), key=document.getElementById('soal-kunci'), builder=document.getElementById('soal-answer-builder');
+      if(standard) standard.classList.toggle('hidden',isMatching);
+      if(matching) matching.classList.toggle('hidden',!isMatching);
+      if(key){key.classList.toggle('hidden',isMatching||visual);key.required=!isMatching&&!visual;}
+      if(builder) builder.classList.toggle('hidden',!visual);
+      if(matching) matching.querySelectorAll('[data-match-left], [data-match-right]').forEach(function(el){el.required=isMatching;});
+      if(visual) renderSoalAnswerBuilder();
     }
+
+    function renderSoalAnswerBuilder() {
+      const host=document.getElementById('soal-answer-builder'), type=document.getElementById('soal-tipe'), key=document.getElementById('soal-kunci');
+      if(!host||!type||!key)return;
+      const vals=['A','B','C','D'].map(function(k){const el=document.getElementById('soal-opsi-'+k.toLowerCase());return {k:k,t:el?el.value.trim():''};}).filter(function(x){return x.t;});
+      const raw=String(key.value||'').trim();
+      if(type.value==='PG') host.innerHTML='<b class="text-xs text-emerald-900">Pilih satu jawaban benar</b>'+(vals.length?vals.map(function(o){return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="radio" name="visual-pg" '+(raw.toUpperCase()===o.k?'checked':'')+' onchange="setVisualSoalKey(\''+o.k+'\')"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join(''):'<small>Isi opsi terlebih dahulu.</small>');
+      else if(type.value==='PG_KOMPLEKS'){const a=raw.split(',').map(function(x){return x.trim().toUpperCase();});host.innerHTML='<b class="text-xs text-emerald-900">Centang semua jawaban benar</b>'+vals.map(function(o){return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" value="'+o.k+'" '+(a.indexOf(o.k)>=0?'checked':'')+' onchange="syncVisualMultiKey()"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join('');}
+      else if(type.value==='BENAR_SALAH'){const a=raw.split(',');host.innerHTML='<b class="text-xs text-emerald-900">Kunci setiap pernyataan</b>'+vals.map(function(o,i){return '<div class="bg-white border rounded-lg p-2 text-xs"><div><b>Pernyataan '+(i+1)+':</b> '+escapeHtml(o.t)+'</div><div class="flex gap-4 mt-2"><label><input type="radio" name="visual-bs-'+i+'" value="B" '+(a[i]==='B'?'checked':'')+' onchange="syncVisualBsKey()"> Benar</label><label><input type="radio" name="visual-bs-'+i+'" value="S" '+(a[i]==='S'?'checked':'')+' onchange="syncVisualBsKey()"> Salah</label></div></div>';}).join('');}
+      else if(type.value==='URAIAN'){const a=raw.split('|');host.innerHTML='<b class="text-xs text-emerald-900">Centang poin gagasan yang mendapat skor</b><p class="text-[11px] text-slate-600">Urutan poin mengikuti opsi A-D.</p>'+vals.map(function(o){const n=String(o.k.charCodeAt(0)-65);return '<label class="flex gap-2 items-center bg-white border rounded-lg p-2 text-xs"><input type="checkbox" value="'+n+'" '+(a.indexOf(n)>=0?'checked':'')+' onchange="syncVisualUraianKey()"><b>'+o.k+'.</b>'+escapeHtml(o.t)+'</label>';}).join('');}
+    }
+    function setVisualSoalKey(v){const el=document.getElementById('soal-kunci');if(el)el.value=v;}
+    function syncVisualMultiKey(){const h=document.getElementById('soal-answer-builder'),k=document.getElementById('soal-kunci');k.value=Array.from(h.querySelectorAll('input[type=checkbox]:checked')).map(function(x){return x.value;}).join(',');}
+    function syncVisualBsKey(){const h=document.getElementById('soal-answer-builder'),k=document.getElementById('soal-kunci');const groups=Array.from(h.querySelectorAll('[name^="visual-bs-"]')).filter(function(x){return x.checked;});const map={};groups.forEach(function(x){map[x.name]=x.value;});const count=h.querySelectorAll('[name^="visual-bs-"]').length/2;k.value=Array.from({length:count},function(_,i){return map['visual-bs-'+i]||'';}).join(',');}
+    function syncVisualUraianKey(){const h=document.getElementById('soal-answer-builder'),k=document.getElementById('soal-kunci');k.value=Array.from(h.querySelectorAll('input[type=checkbox]:checked')).map(function(x){return x.value;}).join('|');}
 
     function initMatchingPairRows() {
       const host = document.getElementById('soal-matching-rows');
@@ -4425,6 +4425,13 @@ function loadRemedialList() {
       const opsiC = document.getElementById('soal-opsi-c').value;
       const opsiD = document.getElementById('soal-opsi-d').value;
       const kunci = document.getElementById('soal-kunci').value;
+      if (['PG','PG_KOMPLEKS','BENAR_SALAH','URAIAN'].indexOf(tipe) !== -1 && !String(kunci || '').trim()) {
+        showToast('Tentukan kunci jawaban melalui pilihan yang tersedia sebelum menyimpan.', 'error');
+        return;
+      }
+      if (tipe === 'BENAR_SALAH' && kunci.split(',').some(function(v){ return !v.trim(); })) {
+        showToast('Tentukan Benar atau Salah untuk setiap pernyataan.', 'error'); return;
+      }
 
       let struktur = {};
       if (tipe === 'BENAR_SALAH') {
@@ -4446,7 +4453,7 @@ function loadRemedialList() {
       } else if (tipe === 'ISIAN_SINGKAT') {
         struktur = { jumlah_rumpang: kunci.split('|').length, bank_kata: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
       } else if (tipe === 'URAIAN') {
-        struktur = { jumlah_target: kunci.split('|').length, pilihan_poin: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
+        struktur = { jumlah_target: kunci ? kunci.split('|').filter(Boolean).length : 0, pilihan_poin: [opsiA, opsiB, opsiC, opsiD].filter(Boolean) };
       }
 
       const kunciFinal = tipe === 'MENJODOHKAN'
