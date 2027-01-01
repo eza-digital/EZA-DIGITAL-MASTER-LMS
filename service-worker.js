@@ -1,4 +1,3 @@
-```javascript
 /* EZA DIGITAL - MASTER LMS
  * Service Worker PWA
  * Cache hanya untuk aset statis same-origin.
@@ -140,4 +139,3 @@ self.addEventListener('fetch', (event) => {
     return networkPromise;
   })());
 });
-```
