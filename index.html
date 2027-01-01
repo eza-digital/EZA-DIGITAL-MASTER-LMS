@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>
+<head>\n  <script>document.documentElement.classList.add("branding-pending");</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#059669" />
@@ -320,10 +320,10 @@
 
   <!-- LENTERA PWA V1: ikon dan metadata instalasi; tidak mengubah alur aplikasi. -->
   <meta name="theme-color" content="#047857" />
-  <meta name="application-name" content="LENTERA" />
+  <meta name="application-name" content="MASTER LMS" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="LENTERA" />
+  <meta name="apple-mobile-web-app-title" content="MASTER LMS" />
   <link rel="manifest" href="https://eza-digital-master-lms.eza-digital.workers.dev/manifest.json" crossorigin="anonymous" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -378,9 +378,9 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span id="login-badge-text">Platform Pembelajaran Digital</span>
         </span>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" id="login-app-name">LENTERA</h1>
-        <p class="text-xs sm:text-sm font-medium text-sky-700 mt-0.5" id="login-app-fullname">Learning Terpadu Al-'Ashar</p>
-        <p class="text-xs text-slate-500 mt-1 italic" id="login-app-slogan">"Terangi Ilmu, Bangun Generasi Berprestasi."</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" id="login-app-name">MASTER LMS</h1>
+        <p class="text-xs sm:text-sm font-medium text-sky-700 mt-0.5" id="login-app-fullname">Learning Management System</p>
+        <p class="text-xs text-slate-500 mt-1 italic" id="login-app-slogan"></p>
       </div>
 
       <!-- Peringatan Setup jika database belum diinisialisasi -->
@@ -490,10 +490,10 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <span class="font-heading font-extrabold text-lg text-slate-900 tracking-tight" id="sidebar-app-name">LENTERA</span>
+            <span class="font-heading font-extrabold text-lg text-slate-900 tracking-tight" id="sidebar-app-name">MASTER LMS</span>
             <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-100 text-emerald-800" id="sidebar-role-badge">SISWA</span>
           </div>
-          <p class="text-[11px] text-slate-500 truncate" id="sidebar-school-name">SDS ISLAM AL 'ASHAR</p>
+          <p class="text-[11px] text-slate-500 truncate" id="sidebar-school-name"></p>
         </div>
       </div>
 
@@ -767,7 +767,12 @@
             applyPublicLoginBranding(res.data);
           }
         })
-        .catch(function () {});
+        .catch(function (error) {
+          console.warn('[MASTER LMS Branding] Konfigurasi publik gagal dimuat:', error);
+        })
+        .finally(function () {
+          document.documentElement.classList.remove('branding-pending');
+        });
 
       // Cek token sesi tersimpan di localStorage untuk pemulihan otomatis setelah refresh
       const savedToken = localStorage.getItem(STORAGE_KEYS.TOKEN);
@@ -974,7 +979,7 @@
         '<div class="flex items-start gap-3">' +
           '<div class="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0 font-extrabold text-lg">!</div>' +
           '<div class="min-w-0">' +
-            '<p class="text-sm font-bold text-slate-800">Sesi LENTERA telah berakhir</p>' +
+            '<p class="text-sm font-bold text-slate-800">Sesi aplikasi telah berakhir</p>' +
             '<p class="mt-1 text-xs leading-relaxed text-slate-600">' + detail + ' Silakan keluar, kemudian login kembali untuk melanjutkan aktivitas.</p>' +
             '<p class="mt-2 text-[11px] leading-relaxed text-emerald-700">Jawaban remedial/evaluasi yang sudah tersimpan tetap aman. Setelah login kembali, buka kembali remedial untuk melanjutkan percobaan yang masih berjalan.</p>' +
           '</div>' +
@@ -1324,7 +1329,7 @@
 
     function confirmLogout() {
       const inCbt = !!APP_STATE.activeExamSession;
-      const title = inCbt ? 'Keluar saat mengerjakan evaluasi?' : 'Keluar dari LENTERA?';
+      const title = inCbt ? 'Keluar saat mengerjakan evaluasi?' : 'Keluar dari aplikasi?';
       const message = inCbt
         ? 'PERINGATAN: waktu kuis/ujian akan tetap berjalan meskipun Anda keluar. Jawaban yang telah tersimpan di server tetap aman. Jika masuk kembali, Anda melanjutkan dengan sisa waktu yang sama.'
         : 'Apakah Anda yakin ingin mengakhiri sesi dan keluar dari aplikasi?';
@@ -4714,7 +4719,7 @@ function loadRemedialList() {
           '@media print{button{display:none!important}}' +
         '</style>' +
         '<div class="lentera-evaluation-print" style="font-family:Arial,sans-serif;color:#1e293b;">' +
-          '<header class="head"><h1>SDS ISLAM AL &#39;ASHAR</h1><p>LAPORAN HASIL EVALUASI SISWA</p></header>' +
+          '<header class="head"><h1>' + esc(APP_STATE.school.namaSekolah || '') + '</h1><p>LAPORAN HASIL EVALUASI SISWA</p></header>' +
           '<div class="title">HASIL PEMBELAJARAN</div>' +
           '<section class="identity">' +
             '<div><b>Nama Siswa:</b> ' + esc(h.nama_siswa) + '</div>' +
@@ -4734,7 +4739,7 @@ function loadRemedialList() {
             '<h3>RINCIAN JAWABAN DAN PEMBAHASAN</h3>' +
             '<main class="questions">' + detailHtml + '</main>' +
           '</section>' +
-          '<div class="foot">Dicetak melalui LENTERA • ' + esc(new Date().toLocaleString('id-ID')) + '</div>' +
+          '<div class="foot">Dicetak melalui ' + esc(APP_STATE.school.appName || 'MASTER LMS') + ' • ' + esc(new Date().toLocaleString('id-ID')) + '</div>' +
         '</div>';
 
       const printArea = document.getElementById('print-document-area');
@@ -4994,7 +4999,7 @@ function renderNilaiDanLaporanView(container) {
 
       const kopLogoHtml = s.logoUrl
         ? '<img src="' + escapeHtml(s.logoUrl) + '" style="width:64px;height:64px;object-fit:contain;" />'
-        : '<div style="width:60px;height:60px;border:2px solid #059669;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#059669;font-size:14px;">LENTERA</div>';
+        : '<div style="width:60px;height:60px;border:2px solid #059669;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#059669;font-size:14px;">' + escapeHtml(s.appShortName || s.appName || 'MASTER LMS') + '</div>';
 
       let tableHtml = '';
       if (rekap.mode === 'SISWA') {
@@ -5030,7 +5035,7 @@ function renderNilaiDanLaporanView(container) {
             '<div style="flex:1;text-align:center;">' +
               '<div style="font-size:18px;font-weight:800;letter-spacing:0.5px;">' + escapeHtml(s.namaSekolah) + '</div>' +
               '<div style="font-size:11px;color:#334155;">NPSN: ' + escapeHtml(s.npsn || '-') + ' &bull; ' + escapeHtml(s.alamatSekolah || '') + '</div>' +
-              '<div style="font-size:11px;font-weight:600;color:#047857;margin-top:2px;">Sistem Pembelajaran Terpadu LENTERA (' + escapeHtml(s.appFullName) + ')</div>' +
+              '<div style="font-size:11px;font-weight:600;color:#047857;margin-top:2px;">' + escapeHtml(s.appFullName || s.appName || 'Learning Management System') + '</div>' +
             '</div>' +
           '</div>' +
 
@@ -5882,7 +5887,7 @@ function renderNilaiDanLaporanView(container) {
       const bodyHtml =
         '<div class="space-y-3">' +
           '<p class="text-xs text-slate-600">Untuk memastikan keamanan, sistem akan otomatis membuat file backup sebelum membersihkan data aktivitas pembelajaran. Ketik kalimat konfirmasi di bawah ini:</p>' +
-          '<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 font-mono text-xs font-extrabold text-rose-800 text-center">RESET DATA LENTERA</div>' +
+          '<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 font-mono text-xs font-extrabold text-rose-800 text-center">RESET DATA APLIKASI</div>' +
           '<input id="reset-confirm-input" type="text" placeholder="Ketik persis kalimat di atas" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-bold" />' +
           '<button type="button" onclick="executeResetTransactionalData()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Jalankan Reset Aman</button>' +
         '</div>';
@@ -6166,7 +6171,7 @@ function renderNilaiDanLaporanView(container) {
     function renderLogoIntoContainer(containerId, logoUrl, imgClass) {
       const el = document.getElementById(containerId);
       if (!el || !logoUrl) return;
-      el.innerHTML = '<img src="' + escapeHtml(logoUrl) + '" alt="Logo SDS Islam Al-Ashar" class="' + imgClass + '" />';
+      el.innerHTML = '<img src="' + escapeHtml(logoUrl) + '" alt="Logo sekolah" class="' + imgClass + '" />';
     }
 
     function setText(id, val) {
